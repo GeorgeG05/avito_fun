@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Докажи, что ты не бот-перекуп</title>
+<style>
+  :root{--blue:#00AAFF;--green:#04E061;--red:#FF4053;--purple:#965EEB;--ink:#1a1a1a;--mute:#8a8a8a;--bg:#f2f1f0}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);padding:16px}
+  .card{background:#fff;width:100%;max-width:440px;border-radius:20px;box-shadow:0 10px 40px rgba(0,0,0,.08);overflow:hidden}
+  .head{background:var(--blue);color:#fff;padding:18px 20px}
+  .head small{opacity:.85;display:block;font-size:13px;margin-bottom:4px}
+  .head b{font-size:19px;line-height:1.25;display:block}
+  .dots{display:flex;gap:6px;margin-top:12px}
+  .dots i{height:4px;flex:1;border-radius:2px;background:rgba(255,255,255,.35)}
+  .dots i.on{background:#fff}
+  .body{padding:20px}
+  .btn{border:0;border-radius:12px;padding:13px 18px;font-size:16px;font-weight:600;cursor:pointer;width:100%;background:var(--blue);color:#fff;transition:transform .1s}
+  .btn:active{transform:scale(.98)}
+  .btn.ghost{background:#f2f1f0;color:var(--ink);text-align:left;font-weight:500;margin-bottom:8px}
+  .msg{min-height:22px;margin-top:12px;font-size:14px;line-height:1.4}
+  .msg.bad{color:var(--red)} .msg.ok{color:#0a9e45}
+  .robot{display:flex;align-items:center;gap:14px;border:1px solid #ddd;border-radius:10px;padding:16px;cursor:pointer;user-select:none;font-size:16px}
+  .box{width:28px;height:28px;border:2px solid #bbb;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--green)}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  .tile{background:#f7f7f7;border-radius:12px;padding:10px 6px;text-align:center;cursor:pointer;border:3px solid transparent;user-select:none}
+  .tile .e{font-size:34px}
+  .tile .t{font-size:11px;color:#555;margin-top:4px;line-height:1.2}
+  .tile.sel{border-color:var(--blue);background:#e6f6ff}
+  .bubble{background:#f2f1f0;border-radius:16px 16px 16px 4px;padding:12px 14px;margin-bottom:14px;font-size:15px;line-height:1.4}
+  .bubble .who{font-size:12px;color:var(--mute);margin-bottom:4px}
+  .hold{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+  .hold .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--purple)}
+  .hold span{position:relative}
+  .price{font-size:40px;font-weight:800;text-align:center;margin:6px 0 4px}
+  .price s{color:var(--mute);font-size:18px;font-weight:500;display:block}
+  input[type=text]{width:100%;padding:14px;border:2px solid #ddd;border-radius:12px;font-size:17px;margin-bottom:12px;outline:none}
+  input[type=text]:focus{border-color:var(--blue)}
+  .hint{font-size:13px;color:var(--mute);margin:-4px 0 14px}
+  .win{text-align:center}
+  .win .big{font-size:64px}
+  .win h2{margin:8px 0}
+  .win p{color:#555;line-height:1.5}
+  .cert{border:2px dashed var(--green);border-radius:14px;padding:14px;margin:16px 0;font-size:14px}
+  .shake{animation:sh .35s}
+  @keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .foot{font-size:11px;color:var(--mute);text-align:center;padding:0 20px 16px}
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <div class="head">
+    <small id="step">Проверка безопасности</small>
+    <b id="title">Докажите, что вы человек, а не бот-перекуп</b>
+    <div class="dots" id="dots"></div>
+  </div>
+  <div class="body" id="body"></div>
+  <div class="foot">Защищено технологией reCAPTCHA-не-актуально™ · Условия торга · Политика молчаливой блокировки</div>
+</div>
+
+<script>
+const STEPS = 6;
+let cur = 0, stepStart = 0, mouseMoves = 0;
+const $ = s => document.querySelector(s);
+const body = $('#body');
+document.addEventListener('mousemove', () => mouseMoves++);
+document.addEventListener('touchmove', () => mouseMoves += 5);
+
+function dots(){ $('#dots').innerHTML = Array.from({length:STEPS},(_,i)=>`<i class="${i<cur?'on':''}"></i>`).join(''); }
+function msg(text, cls){ const m=$('#msg'); m.className='msg '+(cls||''); m.innerHTML=text; if(cls==='bad'){ $('#card').classList.remove('shake'); void $('#card').offsetWidth; $('#card').classList.add('shake'); } }
+function tooFast(){ return performance.now()-stepStart < 900; }
+function next(){ cur++; dots(); setTimeout(()=>render(), 700); }
+function head(step, title){ $('#step').textContent = step; $('#title').textContent = title; }
+
+const steps = [
+  // 0. классика
+  () => {
+    head('Шаг 1 из 6', 'Докажите, что вы человек, а не бот-перекуп');
+    body.innerHTML = `<div class="robot" id="r"><div class="box" id="b"></div>Я не робот</div><div class="msg" id="msg"></div>`;
+    let clicks = 0;
+    $('#r').onclick = () => {
+      clicks++;
+      if (clicks === 1){ msg('Хм. Роботы тоже так говорят. Нажмите ещё раз, но <b>искреннее</b>.','bad'); }
+      else if (clicks === 2){ msg('Уже лучше. Ещё разок, с чувством.','bad'); }
+      else { $('#b').textContent='✓'; msg('Верим. Пока что.','ok'); next(); }
+    };
+  },
+  // 1. сетка
+  () => {
+    head('Шаг 2 из 6', 'Выберите все объявления в идеальном состоянии');
+    const items = [
+      ['📱','iPhone 11, трещина чуть-чуть'],['🛋️','Диван, кот почти не драл'],['🚗','ВАЗ-2107, не бит, не крашен*'],
+      ['🎮','PS4, гудит как самолёт, это фича'],['👟','Кроссы, ношены 1 раз (3 года)'],['🖥️','Монитор, битый пиксель для уюта'],
+      ['🧸','Мишка, глаз есть (один)'],['🚲','Велик, без цепи, зато лёгкий'],['🎸','Гитара, 5 струн, 6-ю найдёте'],
+    ];
+    body.innerHTML = `<div class="grid">${items.map((it,i)=>`<div class="tile" data-i="${i}"><div class="e">${it[0]}</div><div class="t">${it[1]}</div></div>`).join('')}</div>
+      <button class="btn" id="go">Подтвердить</button><div class="msg" id="msg"></div>`;
+    document.querySelectorAll('.tile').forEach(t => t.onclick = () => t.classList.toggle('sel'));
+    $('#go').onclick = () => {
+      const n = document.querySelectorAll('.tile.sel').length;
+      if (tooFast()) return msg('Слишком быстро. Живые люди сначала читают описание и вздыхают.','bad');
+      if (n === 9) { msg('Верно. По словам продавцов, в идеальном состоянии <b>всё</b>.','ok'); next(); }
+      else if (n === 0) msg('Пессимист? Перечитайте описания: продавцы клянутся, что всё идеально.','bad');
+      else msg(`Выбрано ${n} из 9. Неверно: по версии продавцов идеальны <b>все</b>. Доверяйте людям.`,'bad');
+    };
+  },
+  // 2. ответ покупателю
+  () => {
+    head('Шаг 3 из 6', 'Ответьте покупателю');
+    body.innerHTML = `<div class="bubble"><div class="who">Покупатель · был в сети 3 сек назад</div>Здравствуйте, PS5 за 500₽ отдадите? Самовывоз завтра в 6 утра, другой конец области</div>
+      <button class="btn ghost" data-a="0">«Здравствуйте! Благодарю за интерес. К сожалению, предложенная сумма не соответствует...»</button>
+      <button class="btn ghost" data-a="1">«Нет»</button>
+      <button class="btn ghost" data-a="2">«Торг уместен. Но не настолько»</button>
+      <button class="btn ghost" data-a="3">*молча блокирует*</button>
+      <div class="msg" id="msg"></div>`;
+    document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+      if (tooFast()) return msg('Ответ за полсекунды? Так отвечают только боты и службы поддержки.','bad');
+      const a = +b.dataset.a;
+      if (a === 0) msg('Слишком вежливо и развёрнуто. Так пишут только нейросети. Подозрительно.','bad');
+      else { msg(['','Лаконично. По-человечески.','Классика. Человек.','Мудрость поколений. Человек.'][a],'ok'); next(); }
+    });
+  },
+  // 3. вздох
+  () => {
+    head('Шаг 4 из 6', 'Посмотрите на цену и тяжело вздохните');
+    body.innerHTML = `<div class="price"><s>было 1 200 ₽</s>Б/у чайник: 8 990 ₽</div><div class="hint" style="text-align:center">«Почти новый, торг только с адекватами»</div>
+      <button class="btn hold" id="h"><div class="fill" id="f"></div><span id="hl">Удерживайте, чтобы вздохнуть</span></button>
+      <div class="msg" id="msg"></div>`;
+    const NEED = 3000; let t0 = 0, raf = 0, done = false;
+    const tick = () => { const p = Math.min(1,(performance.now()-t0)/NEED); $('#f').style.width = p*100+'%';
+      $('#hl').textContent = p<.33?'Хххххх...':p<.66?'Ххххххххх...':'Ххххххххххххх...';
+      if (p>=1){ done=true; $('#hl').textContent='Выдохнули'; msg('Вздох засчитан. Боты не умеют страдать от цен.','ok'); next(); } else raf=requestAnimationFrame(tick); };
+    const down = e => { if(done) return; e.preventDefault(); t0=performance.now(); raf=requestAnimationFrame(tick); };
+    const up = () => { if(done) return; cancelAnimationFrame(raf);
+      if (t0 && performance.now()-t0 < NEED){ $('#f').style.width='0'; $('#hl').textContent='Удерживайте, чтобы вздохнуть'; msg('Это не вздох, это икота. Вздыхайте до конца, с душой.','bad'); } t0=0; };
+    const h = $('#h'); h.addEventListener('mousedown',down); h.addEventListener('touchstart',down,{passive:false});
+    ['mouseup','mouseleave','touchend','touchcancel'].forEach(ev => h.addEventListener(ev,up));
+  },
+  // 4. ещё актуально
+  () => {
+    head('Шаг 5 из 6', 'Напишите продавцу главную фразу Авито');
+    body.innerHTML = `<div class="hint">Вручную. Мы смотрим.</div><input type="text" id="in" placeholder="..." autocomplete="off">
+      <button class="btn" id="go">Отправить</button><div class="msg" id="msg"></div>`;
+    const inp = $('#in'); let keys = 0;
+    inp.addEventListener('keydown', () => keys++);
+    inp.addEventListener('paste', e => { e.preventDefault(); msg('Ctrl+V заблокирован. Копипаст — оружие перекупов.','bad'); });
+    inp.focus();
+    const send = () => {
+      const raw = inp.value, v = raw.trim().toLowerCase();
+      if (!v) return msg('Пустое сообщение? Это уже уровень «прочитано, не отвечено».','bad');
+      if (keys < 5) return msg('Текст появился, а клавиши не нажимались. Колдовство или бот.','bad');
+      if (raw.trim() === 'Ещё актуально?') return msg('Слишком грамотно: заглавная, «ё», вопросительный знак. Ни один живой человек на Авито так не пишет. Бот.','bad');
+      if (/^(е|ё)щ(е|ё)\s*а[кт]+у?а?л+ь?н[оa]?\s*\??!*$/i.test(v) || /актуал/.test(v)) { msg('Идеально. Именно так пишут живые люди в 2 часа ночи.','ok'); next(); }
+      else msg('Не похоже. Подсказка: два слова, начинается на «ещё», а продавец всё равно не ответит.','bad');
+    };
+    $('#go').onclick = send; inp.addEventListener('keydown', e => { if(e.key==='Enter') send(); });
+  },
+  // 5. финальная «биометрия»
+  () => {
+    head('Шаг 6 из 6', 'Последний вопрос. Будьте честны');
+    body.innerHTML = `<div class="bubble"><div class="who">Система</div>Вы когда-нибудь писали «ещё актуально?», получали ответ «да» и больше никогда не отвечали?</div>
+      <button class="btn ghost" data-a="y">Да</button>
+      <button class="btn ghost" data-a="n">Нет, никогда</button>
+      <div class="msg" id="msg"></div>`;
+    document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+      if (b.dataset.a === 'n') { msg('Детектор лжи сработал. Люди врут, это хорошо, но тут все признаются. Попробуйте ещё.','bad'); b.textContent='Ладно, да (честно)'; b.dataset.a='y'; }
+      else { msg('Честность засчитана. Только человек способен на такую подлость.','ok'); cur++; dots(); setTimeout(bounced ? win : bounce, 800); }
+    });
+  },
+];
+
+function render(){ stepStart = performance.now(); steps[cur](); }
+
+let bounced = false;
+function bounce(){
+  bounced = true;
+  const to = 1 + Math.floor(Math.random()*4); // шаги 2–5
+  head('Подозрительная активность', 'Слишком старательно. Так люди не умеют.');
+  body.innerHTML = `<div class="win"><div class="big">🤖</div><h2>Стоп-стоп-стоп</h2>
+    <p>Вы честно прошли все шесть шагов, ни разу не закрыли вкладку и не пошли ругаться в отзывы.</p>
+    <p>Живой человек сдался бы на втором. Такое упорство бывает только у железяк.</p>
+    <div class="cert" style="border-color:var(--red)"><b>Вердикт: вы робот.</b><br>Отправляем на перепроверку, шаг ${to+1}. Можете начинать страдать.</div>
+    <div class="msg bad" id="cd"></div></div>`;
+  let s = 5;
+  const t = setInterval(() => {
+    $('#cd').textContent = `Возвращаем через ${s}...`;
+    if (s-- <= 0){ clearInterval(t); cur = to; dots(); render(); }
+  }, 1000);
+}
+
+function win(){
+  head('Проверка пройдена', 'Вы человек. Соболезнуем.');
+  const lazy = mouseMoves < 30 ? 'подозрительно мало двигали мышкой, но мы закроем глаза' : `дёрнули мышкой ${mouseMoves} раз, как настоящий нервный покупатель`;
+  body.innerHTML = `<div class="win"><div class="big">🧍</div><h2>Человек подтверждён</h2>
+    <p>Вы прошли все проверки и ${lazy}.</p>
+    <div class="cert"><b>Сертификат человечности №${Math.floor(Math.random()*9e5+1e5)}</b><br>Выдан за: веру в «идеальное состояние», вздох от цен, безграмотное «еще актуально» и бессовестное игнорирование продавцов.</div>
+    <p><b>Ваш приз:</b> продавец ответит через 3–5 рабочих дней.</p>
+    <button class="btn" onclick="cur=0;mouseMoves=0;bounced=false;dots();render()">Пройти ещё раз (зачем?)</button></div>`;
+}
+
+dots(); render();
+</script>
+</body>
+</html>
